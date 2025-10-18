@@ -1,0 +1,139 @@
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local flying = false
+local speed = 50
+
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 180, 0, 160)
+frame.Position = UDim2.new(0.05, 0, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = frame
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -10, 0, 40)
+toggleBtn.Position = UDim2.new(0, 5, 0, 5)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+toggleBtn.TextScaled = true
+toggleBtn.Text = "✈️ Fly: OFF"
+toggleBtn.Parent = frame
+
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.new(0.5, -5, 0, 30)
+speedBox.Position = UDim2.new(0, 5, 0, 50)
+speedBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+speedBox.TextColor3 = Color3.new(1, 1, 1)
+speedBox.Text = tostring(speed)
+speedBox.TextScaled = true
+speedBox.ClearTextOnFocus = false
+speedBox.Parent = frame
+
+local boxCorner = Instance.new("UICorner")
+boxCorner.CornerRadius = UDim.new(0, 6)
+boxCorner.Parent = speedBox
+
+local plusBtn = Instance.new("TextButton")
+plusBtn.Size = UDim2.new(0.2, -5, 0, 30)
+plusBtn.Position = UDim2.new(0.5, 5, 0, 50)
+plusBtn.Text = "+"
+plusBtn.TextScaled = true
+plusBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+plusBtn.TextColor3 = Color3.new(1, 1, 1)
+plusBtn.Parent = frame
+
+local minusBtn = Instance.new("TextButton")
+minusBtn.Size = UDim2.new(0.2, -5, 0, 30)
+minusBtn.Position = UDim2.new(0.7, 10, 0, 50)
+minusBtn.Text = "-"
+minusBtn.TextScaled = true
+minusBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+minusBtn.TextColor3 = Color3.new(1, 1, 1)
+minusBtn.Parent = frame
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(1, -10, 0, 30)
+closeBtn.Position = UDim2.new(0, 5, 1, -35)
+closeBtn.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+closeBtn.TextColor3 = Color3.new(1, 1, 1)
+closeBtn.TextScaled = true
+closeBtn.Text = "❌ Close"
+closeBtn.Parent = frame
+
+-- simple fly logic for your own experience
+local bodyGyro, bodyVel
+local function startFly()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	bodyGyro = Instance.new("BodyGyro", hrp)
+	bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+	bodyVel = Instance.new("BodyVelocity", hrp)
+	bodyVel.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+	flying = true
+	toggleBtn.Text = "✈️ Fly: ON"
+end
+
+local function stopFly()
+	flying = false
+	toggleBtn.Text = "✈️ Fly: OFF"
+	if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
+	if bodyVel then bodyVel:Destroy() bodyVel = nil end
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+	if flying then
+		stopFly()
+	else
+		startFly()
+	end
+end)
+
+speedBox.FocusLost:Connect(function()
+	local n = tonumber(speedBox.Text)
+	if n then
+		speed = math.clamp(n, 1, 500)
+	else
+		speedBox.Text = tostring(speed)
+	end
+end)
+
+plusBtn.MouseButton1Click:Connect(function()
+	speed = math.clamp(speed + 10, 1, 500)
+	speedBox.Text = tostring(speed)
+end)
+
+minusBtn.MouseButton1Click:Connect(function()
+	speed = math.clamp(speed - 10, 1, 500)
+	speedBox.Text = tostring(speed)
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
+
+RunService.RenderStepped:Connect(function()
+	if flying and bodyGyro and bodyVel then
+		local camCF = workspace.CurrentCamera.CFrame
+		bodyGyro.CFrame = camCF
+		local move = Vector3.new()
+		if UIS:IsKeyDown(Enum.KeyCode.W) then move += camCF.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.S) then move -= camCF.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.A) then move -= camCF.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.D) then move += camCF.RightVector end
+		bodyVel.Velocity = move * speed
+	end
+end)
